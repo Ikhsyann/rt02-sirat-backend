@@ -63,4 +63,19 @@ class PengaturanTampilanTest extends TestCase
         $p->update(['hero_media' => 'hero/contoh.MP4']);
         $this->assertTrue($p->fresh()->heroIsVideo());
     }
+
+    public function test_batas_upload_sementara_livewire_mendukung_20_mb(): void
+    {
+        $this->assertContains('max:20480', config('livewire.temporary_file_upload.rules'));
+
+        Storage::fake('public');
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(PengaturanTampilan::class)
+            ->set('data.hero_media', [UploadedFile::fake()->create('hero.mp4', 15360, 'video/mp4')])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertStringStartsWith('hero/', (string) Pengaturan::current()->hero_media);
+    }
 }
